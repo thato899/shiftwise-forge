@@ -51,6 +51,8 @@ describe('staffing policy validation', () => {
   });
   it('only accepts valid credentials at the time of the shift', () => {
     expect(credentialCovers(profile, 'engine', '2026-11-25T12:00:00Z')).toBe(true);
+    const noExpiry = { ...profile, credentials: [{ ...profile.credentials[0], expiresAt: null }] };
+    expect(credentialCovers(noExpiry, 'engine', '2027-01-01T00:00:00Z')).toBe(true);
     expect(credentialCovers(profile, 'engine', '2027-01-01T00:00:00Z')).toBe(false);
     expect(credentialCovers(profile, 'welding', '2026-11-25T12:00:00Z')).toBe(false);
   });
