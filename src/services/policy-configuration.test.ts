@@ -1,4 +1,5 @@
-import { ActorGrant, AuthorizationScopeRepository, ActorGrantRepository, createResolverAuthorizer } from './authorization';
+import { ActorGrant } from '../domain/authorization';
+import { AuthorizationScopeRepository, ActorGrantRepository, createResolverAuthorizer } from './authorization';
 import { StaffingPolicyConfiguration } from '../domain/models';
 import { createPolicyConfigurationService, PolicyConfigurationRepository } from './policy-configuration';
 
