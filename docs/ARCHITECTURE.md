@@ -21,6 +21,8 @@ Resolver services derive the actor from Forge's trusted `context.accountId` and 
 
 No production grant repository or resolver currently uses this service. The KVS adapter, HR-controlled grant bootstrap, and protected resolver wiring remain unimplemented; do not expose sensitive workflows until those components are present and directly tested.
 
+`src/services/policy-configuration.ts` composes the authorizer and policy-bundle validator for HR-only save/load. It authorizes before storage access, assigns revisions server-side, checks the caller's expected revision and requires a repository operation that atomically saves policy plus audit event. Synthetic tests use an in-memory repository only. No Forge KVS implementation is wired, and a last-write-wins adapter must not be treated as satisfying the atomic contract.
+
 `src/domain/models.ts` also validates untrusted site/post/working-time configuration and the complete `StaffingPolicyConfiguration` bundle. Bundle validation checks tenant/site consistency, explicit minima/criticality/grade/skill rules, unique skill and post IDs, resolved skill references, valid IANA timezones, and HR review of working-time rules. These are preconditions for the future save/load service; no persistent HR editor is wired yet.
 
 ## CI

@@ -37,3 +37,10 @@ Date: 25 November 2026. Skills and current credentials establish competency; HR-
 - Validate the site, post minima/criticality, explicit skills and grades, credentials requirements, timezone, and HR-reviewed working-time policy as one tenant/site-consistent bundle.
 - Missing, malformed, cross-site or unresolved references return review-required errors; consumers must not fall back to permissive defaults.
 - Keep persistence and resolver wiring as separate work; passing a validator does not prove authorization or durable save/reload.
+
+
+## 2026-11-30 — HR policy save requires revision and audit together
+
+- HR configuration load/save first requires the server-side `manage-staffing-policy` authorization from Forge invocation context; client-supplied roles and tenant IDs are not accepted.
+- The service assigns the next policy revision and asks the repository to compare the expected current revision while committing the policy and audit event atomically.
+- The compare-and-commit contract is tested with a synthetic in-memory repository. No Forge persistence adapter exists yet; storage implementation must demonstrate atomicity before concurrent edits can be called safe.

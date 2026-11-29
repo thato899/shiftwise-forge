@@ -2,7 +2,14 @@
 
 Phase: domain and server-boundary implementation. Forge app registration/site installation remains blocked; work continues on synthetic, independently testable domain and authorization slices.
 
-## Latest increment — ticket #2 fail-closed HR policy validation
+## Latest increment — ticket #2 authorized policy save and reload
+Added `createPolicyConfigurationService`, which requires the existing server-side `manage-staffing-policy` authorizer before any storage read/write. It validates the complete configuration, scopes all storage calls with the authorized tenant/site, assigns the next revision server-side, rejects stale expected revisions and creates an audit event using the authorized actor and grant revision. The repository contract requires an atomic policy-plus-audit compare-and-commit.
+
+Synthetic repository tests cover authorized save/reload, missing-policy review state, denial before storage reads for managers, malformed/cross-site configuration, stale revisions, compare-and-commit races and audit actor attribution. CI run #74 passed docs, clean root/UI installs, lint, typecheck, all 47 tests across seven suites and UI build. Forge lint failed only because the manifest lacks a registered app ID.
+
+The service is not wired into Forge resolvers and the repository contract only has an in-memory test implementation; no production KVS save/reload or concurrency safety is claimed.
+
+## Previous increment — ticket #2 fail-closed HR policy validation
 Added runtime validators that accept untrusted `unknown` input for sites, post rules, working-time policy and the full versioned `StaffingPolicyConfiguration` bundle. The bundle validator checks valid IANA timezone, explicit criticality/minima/skills/eligible grades, unique skill/post IDs, skill references, matching tenant/site IDs, and HR review of working-time policy. Missing or malformed configuration returns explicit errors for human review instead of permissive defaults. Added synthetic tests for valid config, null/malformed input, empty policy, invalid timezone, unresolved skill, cross-site policy and unreviewed hours.
 
 This is validation before persistence/use only; it does not add an HR UI, persistent save/reload, or production authorization.
