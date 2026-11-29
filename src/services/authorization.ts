@@ -50,6 +50,14 @@ export function createResolverAuthorizer(
   scopes: AuthorizationScopeRepository,
 ): (context: ForgeInvocationContext, request: ResolverAuthorizationRequest) => Promise<AuthorizedActor> {
   return async (context, request) => {
+    if (!request || !request.target || typeof request.target !== 'object' ||
+        (request.target.kind !== 'site' && request.target.kind !== 'record')) {
+      throw new AuthorizationError('target-not-authorized');
+    }
+    if (request.target.kind === 'record' &&
+        (typeof request.target.recordId !== 'string' || !request.target.recordId.trim())) {
+      throw new AuthorizationError('target-not-authorized');
+    }
     const identity = resolveForgeIdentity(context);
     const grant = await grants.findByIdentity(identity);
 
