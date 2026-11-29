@@ -1,6 +1,6 @@
 # Staffing data model
 
-The initial domain types live in src/domain/models.ts. These are contracts for the prototype; persistent Forge storage and authoritative authorization are not yet wired.
+The initial domain types live in src/domain/models.ts. These are contracts for the prototype; persistent Forge storage and authoritative authorization are not yet wired. HR configuration payloads must pass validateStaffingPolicyConfiguration before persistence or use.
 
 ## Boundaries
 - Every operational record carries tenantId; siteId scopes manager authority and employee eligibility.
@@ -13,6 +13,9 @@ The initial domain types live in src/domain/models.ts. These are contracts for t
 
 ## Actor grant contract
 `ActorGrant` is the server-managed link between one Forge account and its Shiftwise role. It carries tenantId, accountId, role, explicit siteIds, optional employeeId for self-service, active state and revision. The grant must be fetched using trusted Forge context identity and scoped to the tenant before authorization. Never accept a grant object from UI payloads. HR grants are still site-scoped; employees are limited to their linked employeeId; auditor permission is limited to redacted history.
+
+## Configuration validation
+`StaffingPolicyConfiguration` is a versioned, site-scoped bundle containing the site, skill definitions, post minima/criticality/skill and grade rules, and working-time policy. Runtime validators accept `unknown`, reject malformed shapes, duplicate or unresolved skill references, cross-site records, invalid timezones and missing HR review. Empty or incomplete configuration returns review-required errors; callers must not treat these messages as successful coverage or an overtime policy.
 
 ## Current limits
 There is no HR configuration screen, persistent data layer or resolver authorization wiring yet. The authorization helper is a pure policy contract with synthetic tests, not deployed access control. These definitions and validation helpers do not constitute production authorization or legal compliance. Implementation proceeds through issues #1 and #2.

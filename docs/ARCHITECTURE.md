@@ -21,5 +21,7 @@ Resolver services derive the actor from Forge's trusted `context.accountId` and 
 
 No production grant repository or resolver currently uses this service. The KVS adapter, HR-controlled grant bootstrap, and protected resolver wiring remain unimplemented; do not expose sensitive workflows until those components are present and directly tested.
 
+`src/domain/models.ts` also validates untrusted site/post/working-time configuration and the complete `StaffingPolicyConfiguration` bundle. Bundle validation checks tenant/site consistency, explicit minima/criticality/grade/skill rules, unique skill and post IDs, resolved skill references, valid IANA timezones, and HR review of working-time rules. These are preconditions for the future save/load service; no persistent HR editor is wired yet.
+
 ## CI
 Install exact dependencies from both root and UI package lockfiles; run lint, typecheck, unit tests for matching/authorization/concurrency, UI build and Forge lint. CI never deploys to production or exposes Forge credentials to untrusted PRs. Deployment remains a documented manual action.

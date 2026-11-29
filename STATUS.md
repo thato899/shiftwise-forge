@@ -1,13 +1,18 @@
-# Status — 29 November 2026 (SAST)
+# Status — 30 November 2026 (SAST)
 
 Phase: domain and server-boundary implementation. Forge app registration/site installation remains blocked; work continues on synthetic, independently testable domain and authorization slices.
 
-## Latest increment — ticket #2 resolver authorization boundary
+## Latest increment — ticket #2 fail-closed HR policy validation
+Added runtime validators that accept untrusted `unknown` input for sites, post rules, working-time policy and the full versioned `StaffingPolicyConfiguration` bundle. The bundle validator checks valid IANA timezone, explicit criticality/minima/skills/eligible grades, unique skill/post IDs, skill references, matching tenant/site IDs, and HR review of working-time policy. Missing or malformed configuration returns explicit errors for human review instead of permissive defaults. Added synthetic tests for valid config, null/malformed input, empty policy, invalid timezone, unresolved skill, cross-site policy and unreviewed hours.
+
+This is validation before persistence/use only; it does not add an HR UI, persistent save/reload, or production authorization.
+
+## Previous increment — ticket #2 resolver authorization boundary
 Added an injected resolver-authorizer service. It derives account and tenant only from Forge context, loads the matching grant from a repository, loads site and record tenant/site/employee scope through tenant-constrained readers, and rejects malformed or cross-tenant selectors before applying role/site permissions. Added synthetic tests for identity spoofing, grant absence, cross-tenant records, cross-site access, role capability and employee self-service.
 
 Expanded employee profile validation for untrusted payloads, including unique site/skill/post IDs, valid credential dates and verifiers, credential-to-skill consistency, and rejection of salary/compensation fields. Valid credentials without an expiry remain supported.
 
-This increment is not production authorization: the Forge KVS adapter, HR grant bootstrap, and use of the service in `src/index.ts` are still absent. GitHub Actions run #64 on implementation commit 440b552 passed docs, clean root/UI installs, lint, typecheck, all 38 tests across six suites and UI build. Forge lint failed only because manifest.yml lacks a registered app ID. The later STATUS-only commit does not change application code; its CI is tracked separately. No personal employee data is used.
+Production authorization/persistence are still absent: no Forge KVS adapter, HR grant bootstrap, protected resolver wiring in `src/index.ts`, or authorized configuration save/reload exists. CI run #66 (before this validator increment) passed docs, clean root/UI installs, lint, typecheck, tests and UI build, then failed Forge lint because manifest.yml lacks a registered app ID. CI for the current policy-validation commits is pending. All fixtures are synthetic; no personal employee data is used.
 
 ## Other open slices
 - Draft PR #12 (ticket #4) adds revision/request-bound leave previews and decision guards. Latest CI run #55 passed docs, installs, lint, typecheck, 31 tests and UI build; Forge lint fails because no registered app ID exists.

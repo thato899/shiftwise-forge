@@ -16,6 +16,7 @@ This is a development prototype. Do not connect real HR data until an access-con
 - Leave preview is advisory until an authorized manager decides; re-evaluate against current policy/roster revision when persisting.
 - Overtime offers are invitations. Employee response and manager assignment are separate actions.
 - Missing policy or invalid/expired credentials fail closed and route to human review.
+- Validate HR configuration from `unknown` at the trust boundary. Reject malformed, empty, cross-site, unresolved-skill and unreviewed working-time policy before persistence/use; never coerce invalid policy to defaults.
 - Persist an audit event for policy changes, leave decisions, offer publication/response and confirmed assignments.
 
 ## Before production
@@ -23,4 +24,4 @@ Threat model tenant isolation, resolver authorization, concurrency, Jira issue c
 
 The pure authorization policy and an injected resolver-authorizer service now exist. The service derives account/tenant only from Forge context, reads grants through a repository keyed by that identity, loads site and record scope through tenant-constrained readers, and rejects malformed/cross-tenant targets. Synthetic tests cover payload spoofing, missing grants, cross-site access and employee self-service.
 
-The Forge-backed grant repository, HR grant bootstrap and protected resolver wiring are still absent. The authorizer service is not yet used by `src/index.ts`, so no HR/employee data is exposed. Do not enable protected records until persistence and direct resolver tests are in place.
+The Forge-backed grant repository, HR grant bootstrap and protected resolver wiring are still absent. Complete policy-bundle validation now rejects malformed or mismatched site policy before a future repository can persist it. The authorizer service is not yet used by `src/index.ts`, so no HR/employee data is exposed. Do not enable protected records until persistence and direct resolver tests are in place.

@@ -29,3 +29,11 @@ Date: 25 November 2026. Skills and current credentials establish competency; HR-
 - Resolver authorization loads the actor grant using only `accountId` and `cloudId` from Forge invocation context.
 - Existing record operations resolve tenant/site/employee scope with a reader constrained to the Forge tenant; payload-supplied identity, role and resource tenant fields are never used as authority.
 - Keep persistence behind repository interfaces so tests can exercise the authorization boundary without real HR data. The Forge storage adapter and resolver registration remain separate implementation work; do not claim enforcement until wired.
+
+
+## 2026-11-30 — Validate complete HR policy payloads before use
+
+- Treat resolver/UI configuration as untrusted `unknown`; TypeScript interfaces alone do not validate runtime input.
+- Validate the site, post minima/criticality, explicit skills and grades, credentials requirements, timezone, and HR-reviewed working-time policy as one tenant/site-consistent bundle.
+- Missing, malformed, cross-site or unresolved references return review-required errors; consumers must not fall back to permissive defaults.
+- Keep persistence and resolver wiring as separate work; passing a validator does not prove authorization or durable save/reload.
