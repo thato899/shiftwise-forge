@@ -12,7 +12,7 @@ Added an injected resolver-authorizer service. It derives account and tenant onl
 
 Expanded employee profile validation for untrusted payloads, including unique site/skill/post IDs, valid credential dates and verifiers, credential-to-skill consistency, and rejection of salary/compensation fields. Valid credentials without an expiry remain supported.
 
-Production authorization/persistence are still absent: no Forge KVS adapter, HR grant bootstrap, protected resolver wiring in `src/index.ts`, or authorized configuration save/reload exists. CI run #66 (before this validator increment) passed docs, clean root/UI installs, lint, typecheck, tests and UI build, then failed Forge lint because manifest.yml lacks a registered app ID. CI for the current policy-validation commits is pending. All fixtures are synthetic; no personal employee data is used.
+Production authorization/persistence are still absent: no Forge KVS adapter, HR grant bootstrap, protected resolver wiring in `src/index.ts`, or authorized configuration save/reload exists. GitHub Actions run #69 for this increment passed required documentation checks, clean root and UI installs, lint, typecheck, all 42 tests across six suites, and the UI build. Forge lint failed only because manifest.yml lacks a registered app ID (“Register your app by running forge register”). All fixtures are synthetic; no personal employee data is used.
 
 ## Other open slices
 - Draft PR #12 (ticket #4) adds revision/request-bound leave previews and decision guards. Latest CI run #55 passed docs, installs, lint, typecheck, 31 tests and UI build; Forge lint fails because no registered app ID exists.
