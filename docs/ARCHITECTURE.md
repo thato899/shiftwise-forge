@@ -17,7 +17,9 @@ Use trusted Forge invocation context for actor role and site checks on every res
 ### Authorization contract (ticket #2)
 Resolver services derive the actor from Forge's trusted `context.accountId` and `context.cloudId`. They load an `ActorGrant` by that identity from server-side storage, then authorize the requested permission against the record's server-loaded tenant and the grant's explicit site IDs. A payload-supplied role, account ID or tenant ID is never authority. Employee self-service additionally matches the employee ID linked in the grant. Site grants have no wildcard form.
 
-`src/domain/authorization.ts` implements and tests this policy contract. It is not yet connected to a persistent grant repository or the resolver, so it is not production enforcement. Until that service is wired, sensitive workflows must remain unavailable; the current synthetic dashboard contains no employee records.
+`src/domain/authorization.ts` implements and tests this policy contract. `src/services/authorization.ts` composes it with a grant repository keyed only by Forge-derived account/tenant identity and a record-scope repository that must load records within that tenant. It rejects malformed selectors and cross-tenant resource scopes before returning an `AuthorizedActor`. Tests use synthetic repository doubles to verify the boundary.
+
+No production grant repository or resolver currently uses this service. The KVS adapter, HR-controlled grant bootstrap, and protected resolver wiring remain unimplemented; do not expose sensitive workflows until those components are present and directly tested.
 
 ## CI
 Install exact dependencies from both root and UI package lockfiles; run lint, typecheck, unit tests for matching/authorization/concurrency, UI build and Forge lint. CI never deploys to production or exposes Forge credentials to untrusted PRs. Deployment remains a documented manual action.
