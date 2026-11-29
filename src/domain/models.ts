@@ -178,6 +178,7 @@ export function credentialCovers(
   return matching.some(credential => {
     const issued = Date.parse(credential.issuedAt);
     const expires = credential.expiresAt === null ? Number.POSITIVE_INFINITY : Date.parse(credential.expiresAt);
-    return Number.isFinite(issued) && Number.isFinite(expires) && issued <= timestamp && timestamp < expires;
+    const expiryValid = credential.expiresAt === null || Number.isFinite(expires);
+    return Number.isFinite(issued) && expiryValid && issued <= timestamp && timestamp < expires;
   });
 }
