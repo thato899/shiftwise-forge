@@ -47,7 +47,7 @@ describe('staffing policy validation', () => {
   it('validates untrusted profile shapes without throwing', () => {
     expect(validateEmployeeProfile(null)).toContain('Employee profile must be an object.');
     expect(validateEmployeeProfile({ ...profile, siteIds: null, credentials: [null] }))
-      .toEqual(expect.arrayContaining(['Credentials must be a list.', 'Employee profile must have at least one unique, non-empty site ID.']));
+      .toEqual(expect.arrayContaining(['Each credential must be an object.', 'Employee profile must have at least one unique, non-empty site ID.']));
   });
   it('only accepts valid credentials at the time of the shift', () => {
     expect(credentialCovers(profile, 'engine', '2026-11-25T12:00:00Z')).toBe(true);
