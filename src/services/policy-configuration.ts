@@ -1,5 +1,4 @@
 import {
-  AuthorizationError,
   AuthorizedActor,
   ForgeInvocationContext,
 } from '../domain/authorization';
@@ -7,7 +6,7 @@ import {
   StaffingPolicyConfiguration,
   validateStaffingPolicyConfiguration,
 } from '../domain/models';
-import { ResolverAuthorizationRequest } from './authorization';
+import type { ResolverAuthorizationRequest } from './authorization';
 
 export type PolicyAuthorizer = (
   context: ForgeInvocationContext,
