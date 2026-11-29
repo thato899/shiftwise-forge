@@ -41,6 +41,18 @@ function failureCode(run: () => Promise<unknown>): Promise<string> {
 }
 
 describe('resolver authorization service', () => {
+  it('rejects malformed target selectors before reading grants or records', async () => {
+    const { authorize, grants, scopes } = setup();
+    await expect(authorize(context, {
+      permission: 'read-site-roster', target: { kind: 'other' },
+    } as unknown as ResolverAuthorizationRequest)).rejects.toMatchObject({ code: 'target-not-authorized' });
+    await expect(authorize(context, {
+      permission: 'read-site-roster', target: { kind: 'record', recordId: ' ' },
+    })).rejects.toMatchObject({ code: 'target-not-authorized' });
+    expect(grants.findByIdentity).not.toHaveBeenCalled();
+    expect(scopes.findWithinTenant).not.toHaveBeenCalled();
+  });
+
   it('loads the grant from Forge context and the resource scope from tenant-scoped storage', async () => {
     const { authorize, grants, scopes } = setup();
     const actor = await authorize(context, {
