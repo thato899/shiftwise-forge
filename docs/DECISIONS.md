@@ -22,3 +22,10 @@ Date: 25 November 2026. Skills and current credentials establish competency; HR-
 - Model roles as explicit server-side grants with tenant, account, allowed site IDs, optional employee self-link, active state and revision. Do not use a wildcard site grant.
 - Keep employee self-service, manager decisions, HR policy/profile changes and redacted auditor history as separate permissions.
 - The pure authorization policy is a tested contract only. Do not expose protected flows until a server-side grant repository and resolver enforcement are connected.
+
+
+## 2026-11-29 — Load authorization scope from server-side repositories
+
+- Resolver authorization loads the actor grant using only `accountId` and `cloudId` from Forge invocation context.
+- Existing record operations resolve tenant/site/employee scope with a reader constrained to the Forge tenant; payload-supplied identity, role and resource tenant fields are never used as authority.
+- Keep persistence behind repository interfaces so tests can exercise the authorization boundary without real HR data. The Forge storage adapter and resolver registration remain separate implementation work; do not claim enforcement until wired.
