@@ -1,3 +1,19 @@
+# Status — 29 November 2026 (SAST)
+
+Phase: domain and server-boundary implementation. Forge app registration/site installation remains blocked; work continues on synthetic, independently testable domain and authorization slices.
+
+## Latest increment — ticket #2 resolver authorization boundary
+Added an injected resolver-authorizer service. It derives account and tenant only from Forge context, loads the matching grant from a repository, loads record tenant/site/employee scope through a tenant-constrained reader, and rejects malformed or cross-tenant selectors before applying role/site permissions. Added synthetic tests for identity spoofing, grant absence, cross-tenant records, cross-site access, role capability and employee self-service.
+
+Expanded employee profile validation for untrusted payloads, including unique site/skill/post IDs, valid credential dates and verifiers, credential-to-skill consistency, and rejection of salary/compensation fields. Valid credentials without an expiry remain supported.
+
+This increment is not production authorization: the Forge KVS adapter, HR grant bootstrap, and use of the service in `src/index.ts` are still absent. CI for this branch is pending. No personal employee data is used.
+
+## Other open slices
+- Draft PR #12 (ticket #4) adds revision/request-bound leave previews and decision guards. Latest CI run #55 passed docs, installs, lint, typecheck, 31 tests and UI build; Forge lint fails because no registered app ID exists.
+- Draft PR #13 (ticket #5) corrects rolling-hour accounting and tests overtime candidate eligibility. Latest CI run #54 passed docs, installs, lint, typecheck, 32 tests and UI build; Forge lint fails for the same registration requirement.
+- Draft PR #10/#11 provide reproducible build checks and the pure role/site authorization policy. These remain unmerged.
+
 # Status — 27 November 2026 (SAST)
 
 Phase: domain implementation and build-gate hardening. The repository has a Forge Jira global-page scaffold, synthetic dashboard, coverage, leave and overtime domain helpers, tests and security/product documentation.
@@ -33,7 +49,7 @@ CI requires both package lockfiles and runs clean installs, lint, typecheck, tes
 - Cross-offer atomic slot claiming and Jira coverage issue creation are outstanding.
 - Clean Jira-site installation, judge link, public demo and Devpost submission remain pending.
 
-Next: continue #2 by implementing server-side grant lookup/bootstrap and applying it in every protected resolver, then build HR configuration. Thato still needs to register the Forge app and add its generated app ID before Forge lint and clean-site installation can pass.
+Next: implement a Forge-backed grant repository and HR-controlled bootstrap, wire the authorizer into resolver entry points, then validate profile/policy save and reload. Thato still needs to register the Forge app and add its generated ID before Forge lint and clean-site installation can pass.
 
 ## Gates
 | Gate | State |
