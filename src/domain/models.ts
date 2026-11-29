@@ -127,7 +127,8 @@ export function validateEmployeeProfile(input: unknown): string[] {
       const expires = value.expiresAt === null
         ? Number.POSITIVE_INFINITY
         : typeof value.expiresAt === 'string' ? Date.parse(value.expiresAt) : Number.NaN;
-      if (!Number.isFinite(issued) || !Number.isFinite(expires) || issued >= expires) {
+      const expiryValid = value.expiresAt === null || Number.isFinite(expires);
+      if (!Number.isFinite(issued) || !expiryValid || issued >= expires) {
         errors.push('Credential validity dates must be valid and expiry must follow issue time.');
       }
       if (typeof value.verifiedBy !== 'string' || !value.verifiedBy.trim()) {
