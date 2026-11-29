@@ -57,7 +57,8 @@ export type AuthorizationFailureCode =
   | 'tenant-mismatch'
   | 'site-not-authorized'
   | 'permission-denied'
-  | 'employee-mismatch';
+  | 'employee-mismatch'
+  | 'target-not-authorized';
 
 export class AuthorizationError extends Error {
   constructor(readonly code: AuthorizationFailureCode) {
