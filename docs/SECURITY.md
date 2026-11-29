@@ -21,4 +21,6 @@ This is a development prototype. Do not connect real HR data until an access-con
 ## Before production
 Threat model tenant isolation, resolver authorization, concurrency, Jira issue content, retention/deletion, data residency and applicable working-time law. Add a reviewed privacy notice and retention policy. Do not imply legal compliance without qualified review.
 
-The authorization policy helper and synthetic tests exist, but the server-side grant repository and resolver integration do not. Do not expose HR or employee records until both are implemented and directly tested against forged payloads and cross-tenant/site access.
+The pure authorization policy and an injected resolver-authorizer service now exist. The service derives account/tenant only from Forge context, reads grants through a repository keyed by that identity, loads record scope through a tenant-constrained reader, and rejects malformed/cross-tenant targets. Synthetic tests cover payload spoofing, missing grants, cross-site access and employee self-service.
+
+The Forge-backed grant repository, HR grant bootstrap and protected resolver wiring are still absent. The authorizer service is not yet used by `src/index.ts`, so no HR/employee data is exposed. Do not enable protected records until persistence and direct resolver tests are in place.
