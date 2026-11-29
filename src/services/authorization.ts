@@ -28,6 +28,7 @@ export interface AuthorizationScope {
 
 /** Must resolve the selector only within the tenant supplied by the caller. */
 export interface AuthorizationScopeRepository {
+  findSiteWithinTenant(tenantId: string, siteId: string): Promise<AuthorizationScope | null>;
   findWithinTenant(tenantId: string, recordId: string): Promise<AuthorizationScope | null>;
 }
 
@@ -63,7 +64,14 @@ export function createResolverAuthorizer(
 
     let scope: AuthorizationScope;
     if (request.target.kind === 'site') {
-      scope = { tenantId: identity.tenantId, siteId: request.target.siteId };
+      if (typeof request.target.siteId !== 'string' || !request.target.siteId.trim()) {
+        throw new AuthorizationError('target-not-authorized');
+      }
+      const loaded = await scopes.findSiteWithinTenant(identity.tenantId, request.target.siteId);
+      if (!loaded || loaded.tenantId !== identity.tenantId || loaded.siteId !== request.target.siteId) {
+        throw new AuthorizationError('target-not-authorized');
+      }
+      scope = loaded;
       if ('employeeId' in request.target) scope.employeeId = request.target.employeeId;
     } else {
       const loaded = await scopes.findWithinTenant(identity.tenantId, request.target.recordId);
