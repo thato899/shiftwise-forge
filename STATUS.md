@@ -3,7 +3,7 @@
 Phase: domain and server-boundary implementation. Forge app registration/site installation remains blocked; work continues on synthetic, independently testable domain and authorization slices.
 
 ## Latest increment — ticket #2 resolver authorization boundary
-Added an injected resolver-authorizer service. It derives account and tenant only from Forge context, loads the matching grant from a repository, loads record tenant/site/employee scope through a tenant-constrained reader, and rejects malformed or cross-tenant selectors before applying role/site permissions. Added synthetic tests for identity spoofing, grant absence, cross-tenant records, cross-site access, role capability and employee self-service.
+Added an injected resolver-authorizer service. It derives account and tenant only from Forge context, loads the matching grant from a repository, loads site and record tenant/site/employee scope through tenant-constrained readers, and rejects malformed or cross-tenant selectors before applying role/site permissions. Added synthetic tests for identity spoofing, grant absence, cross-tenant records, cross-site access, role capability and employee self-service.
 
 Expanded employee profile validation for untrusted payloads, including unique site/skill/post IDs, valid credential dates and verifiers, credential-to-skill consistency, and rejection of salary/compensation fields. Valid credentials without an expiry remain supported.
 
