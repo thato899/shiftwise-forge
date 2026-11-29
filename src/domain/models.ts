@@ -76,44 +76,67 @@ export interface Assignment {
   revision: number;
 }
 
-function validStringList(values: string[]): boolean {
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function validStringList(values: unknown): values is string[] {
   return Array.isArray(values) &&
     values.every(value => typeof value === 'string' && value.trim().length > 0) &&
     new Set(values).size === values.length;
 }
 
-/** Validate a profile before persistence; salary and compensation fields are never accepted. */
-export function validateEmployeeProfile(profile: EmployeeProfile): string[] {
+/** Validate untrusted profile data before persistence; salary and compensation are never accepted. */
+export function validateEmployeeProfile(input: unknown): string[] {
   const errors: string[] = [];
-  if (!profile.id.trim() || !profile.tenantId.trim()) errors.push('Employee profile must have an id and tenant.');
-  if (!Array.isArray(profile.siteIds) || profile.siteIds.length === 0 || !validStringList(profile.siteIds)) {
+  if (!isRecord(input)) return ['Employee profile must be an object.'];
+
+  if (typeof input.id !== 'string' || !input.id.trim() ||
+      typeof input.tenantId !== 'string' || !input.tenantId.trim()) {
+    errors.push('Employee profile must have an id and tenant.');
+  }
+  if (!validStringList(input.siteIds) || input.siteIds.length === 0) {
     errors.push('Employee profile must have at least one unique, non-empty site ID.');
   }
-  if (!profile.grade.trim()) errors.push('Employee grade is required for explicit HR eligibility checks.');
-  if (!['employee', 'shift-manager', 'hr-admin', 'auditor'].includes(profile.role)) errors.push('Employee role is invalid.');
-  if (typeof profile.active !== 'boolean') errors.push('Employee active state must be explicit.');
-  if (!validStringList(profile.eligiblePostIds)) errors.push('Eligible post IDs must be unique non-empty strings.');
-  if (!validStringList(profile.skillIds)) errors.push('Skill IDs must be unique non-empty strings.');
-  if (!Array.isArray(profile.credentials)) {
+  if (typeof input.grade !== 'string' || !input.grade.trim()) {
+    errors.push('Employee grade is required for explicit HR eligibility checks.');
+  }
+  if (!['employee', 'shift-manager', 'hr-admin', 'auditor'].includes(String(input.role))) {
+    errors.push('Employee role is invalid.');
+  }
+  if (typeof input.active !== 'boolean') errors.push('Employee active state must be explicit.');
+  if (!validStringList(input.eligiblePostIds)) errors.push('Eligible post IDs must be unique non-empty strings.');
+  if (!validStringList(input.skillIds)) errors.push('Skill IDs must be unique non-empty strings.');
+
+  const skillIds = validStringList(input.skillIds) ? input.skillIds : [];
+  if (!Array.isArray(input.credentials)) {
     errors.push('Credentials must be a list.');
   } else {
     const credentialIds = new Set<string>();
-    for (const credential of profile.credentials) {
-      if (!credential.id.trim() || credentialIds.has(credential.id)) {
-        errors.push('Credential IDs must be unique and non-empty.');
+    for (const value of input.credentials) {
+      if (!isRecord(value)) {
+        errors.push('Each credential must be an object.');
+        continue;
       }
-      credentialIds.add(credential.id);
-      if (!profile.skillIds.includes(credential.skillId)) errors.push('Credential skill must exist in the employee skill list.');
-      const issued = Date.parse(credential.issuedAt);
-      const expires = credential.expiresAt === null ? Number.POSITIVE_INFINITY : Date.parse(credential.expiresAt);
+      const id = typeof value.id === 'string' ? value.id.trim() : '';
+      if (!id || credentialIds.has(id)) errors.push('Credential IDs must be unique and non-empty.');
+      credentialIds.add(id);
+      const skillId = typeof value.skillId === 'string' ? value.skillId : '';
+      if (!skillIds.includes(skillId)) errors.push('Credential skill must exist in the employee skill list.');
+      const issued = typeof value.issuedAt === 'string' ? Date.parse(value.issuedAt) : Number.NaN;
+      const expires = value.expiresAt === null
+        ? Number.POSITIVE_INFINITY
+        : typeof value.expiresAt === 'string' ? Date.parse(value.expiresAt) : Number.NaN;
       if (!Number.isFinite(issued) || !Number.isFinite(expires) || issued >= expires) {
         errors.push('Credential validity dates must be valid and expiry must follow issue time.');
       }
-      if (!credential.verifiedBy.trim()) errors.push('Credential verifier is required.');
+      if (typeof value.verifiedBy !== 'string' || !value.verifiedBy.trim()) {
+        errors.push('Credential verifier is required.');
+      }
     }
   }
   const forbiddenFields = ['salary', 'salaryAmount', 'compensation', 'payRate'];
-  if (forbiddenFields.some(field => Object.prototype.hasOwnProperty.call(profile, field))) {
+  if (forbiddenFields.some(field => Object.prototype.hasOwnProperty.call(input, field))) {
     errors.push('Salary and compensation data must not be stored in employee profiles.');
   }
   return errors;
