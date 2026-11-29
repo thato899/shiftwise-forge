@@ -25,6 +25,7 @@ function setup(grant: ActorGrant | null = managerGrant, recordScope = scope) {
     findByIdentity: jest.fn(async () => grant),
   };
   const scopes: AuthorizationScopeRepository = {
+    findSiteWithinTenant: jest.fn(async (tenantId, siteId) => ({ tenantId, siteId })),
     findWithinTenant: jest.fn(async () => recordScope),
   };
   return { authorize: createResolverAuthorizer(grants, scopes), grants, scopes };
@@ -51,6 +52,7 @@ describe('resolver authorization service', () => {
     })).rejects.toMatchObject({ code: 'target-not-authorized' });
     expect(grants.findByIdentity).not.toHaveBeenCalled();
     expect(scopes.findWithinTenant).not.toHaveBeenCalled();
+    expect(scopes.findSiteWithinTenant).not.toHaveBeenCalled();
   });
 
   it('loads the grant from Forge context and the resource scope from tenant-scoped storage', async () => {
@@ -90,6 +92,14 @@ describe('resolver authorization service', () => {
     expect(actor.tenantId).toBe('synthetic-tenant-a');
     expect(actor.role).toBe('shift-manager');
     expect(actor.siteId).toBe('plant-a');
+  });
+
+  it('rejects a site scope that is absent from or outside the current tenant', async () => {
+    const { authorize, scopes } = setup();
+    scopes.findSiteWithinTenant = jest.fn(async () => null);
+    await expect(authorize(context, {
+      permission: 'read-site-roster', target: { kind: 'site', siteId: 'plant-a' },
+    })).rejects.toMatchObject({ code: 'target-not-authorized' });
   });
 
   it('rejects a resource scope that escapes the current Forge tenant', async () => {
