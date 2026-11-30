@@ -51,3 +51,10 @@ Date: 25 November 2026. Skills and current credentials establish competency; HR-
 - Use Forge Custom Entity Store through pinned `@forge/kvs` for tenant/site-scoped policy persistence. The scope key is a SHA-256 digest; stored rows are checked against the authorized tenant and site before use.
 - Commit the policy row and append-only audit record together in one conditional transaction. First save requires no existing revision; updates require the expected current revision. A stale concurrent writer is rejected rather than overwriting the accepted policy.
 - This adapter persists policy only. Grant provisioning, resolver wiring, HR UI, and a live Jira-site test remain required before production use.
+
+## 2026-11-30 — Bootstrap the first HR administrator through Jira permission
+
+- Require the invoking Jira account's `ADMINISTER` global permission before creating the first application HR-admin grant. Verify it using the current-user Jira permissions endpoint and the `read:permission:jira` scope.
+- Grant only the same account that Forge supplies in invocation context; do not accept an account ID or role from the request payload. Resolve the requested site within the Forge tenant.
+- Atomically create the site-scoped grant and an immutable per-tenant first-bootstrap marker with conditional writes. This provides a one-time initial trust anchor; later manager/employee grant management requires a separate HR-authorized audited flow.
+- Keep resolver wiring and live Jira verification as explicit release gates. Jira global administration is an app bootstrap authority, not a claim that the user is HR by employment status.

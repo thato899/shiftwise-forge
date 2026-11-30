@@ -15,6 +15,7 @@ resources:
 permissions:
   scopes:
     - storage:app
+    - read:permission:jira
 app:
   runtime:
     name: nodejs22.x
@@ -48,4 +49,28 @@ app:
           occurredAt:
             type: string
           type:
+            type: string
+      - name: shiftwise-grant
+        attributes:
+          tenantId:
+            type: string
+          accountId:
+            type: string
+          role:
+            type: string
+          siteIds:
+            type: any
+          active:
+            type: boolean
+          revision:
+            type: integer
+      - name: shiftwise-bootstrap
+        attributes:
+          tenantId:
+            type: string
+          accountId:
+            type: string
+          siteId:
+            type: string
+          occurredAt:
             type: string
