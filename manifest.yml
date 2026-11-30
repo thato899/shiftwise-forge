@@ -19,3 +19,33 @@ app:
   runtime:
     name: nodejs22.x
     memoryMB: 256
+  storage:
+    entities:
+      - name: shiftwise-policy
+        attributes:
+          tenantId:
+            type: string
+          siteId:
+            type: string
+          revision:
+            type: integer
+          configuration:
+            type: any
+      - name: shiftwise-audit
+        attributes:
+          tenantId:
+            type: string
+          siteId:
+            type: string
+          policyId:
+            type: string
+          policyRevision:
+            type: integer
+          actorAccountId:
+            type: string
+          actorGrantRevision:
+            type: integer
+          occurredAt:
+            type: string
+          type:
+            type: string

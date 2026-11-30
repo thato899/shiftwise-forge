@@ -44,3 +44,10 @@ Date: 25 November 2026. Skills and current credentials establish competency; HR-
 - HR configuration load/save first requires the server-side `manage-staffing-policy` authorization from Forge invocation context; client-supplied roles and tenant IDs are not accepted.
 - The service assigns the next policy revision and asks the repository to compare the expected current revision while committing the policy and audit event atomically.
 - The compare-and-commit contract is tested with a synthetic in-memory repository. No Forge persistence adapter exists yet; storage implementation must demonstrate atomicity before concurrent edits can be called safe.
+
+
+## 2026-11-30 — Persist HR policy and its audit in a conditional transaction
+
+- Use Forge Custom Entity Store through pinned `@forge/kvs` for tenant/site-scoped policy persistence. The scope key is a SHA-256 digest; stored rows are checked against the authorized tenant and site before use.
+- Commit the policy row and append-only audit record together in one conditional transaction. First save requires no existing revision; updates require the expected current revision. A stale concurrent writer is rejected rather than overwriting the accepted policy.
+- This adapter persists policy only. Grant provisioning, resolver wiring, HR UI, and a live Jira-site test remain required before production use.

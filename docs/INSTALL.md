@@ -6,6 +6,10 @@ Status: not installable yet. The app ID and clean-site Jira install are pending 
 
 Use Node.js 22 and npm 10 (the versions used by CI). From the repository root, run npm ci, npm --prefix static/hello-world ci, npm run lint, npm run typecheck, npm test, and npm run build.
 
+## Forge storage scope
+
+`manifest.yml` declares the `storage:app` scope and two Custom Entity Store entities: `shiftwise-policy` and `shiftwise-audit`. The `@forge/kvs` adapter writes the policy revision and audit record in one conditional Custom Entity Store transaction. This storage implementation has not been exercised on a registered Jira site; the Forge app ID and clean-site install remain blocked.
+
 ## Forge registration and validation
 
 A developer with an Atlassian account and Jira Cloud test site must register the app. Authenticate with the Forge CLI, run forge register, then set the generated app ID in manifest.yml as instructed by Forge. Never invent or copy another installation's app ID. In CI, Forge CLI analytics is disabled and lint runs in non-interactive mode. Forge lint requires the registered app ID; until registration is completed, that check reports a missing-app-ID blocker.
