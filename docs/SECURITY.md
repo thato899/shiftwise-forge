@@ -31,3 +31,6 @@ The first-HR bootstrap slice now uses Jira's current-user permission endpoint to
 
 ## Grant provisioning boundary (ticket #2)
 An HR admin can create a new, one-site employee, shift-manager or auditor grant. The operation is server-authorized from Forge identity and the tenant/site grant; employee links are checked against the same server-loaded site. It rejects self-grants and does not permit HR-admin delegation. Grant plus append-only audit is committed conditionally as one transaction. Existing grants cannot be reassigned or revoked yet. The service is not wired into a resolver, so this is not deployed access control.
+
+## Grant revocation
+HR may revoke only a non-HR grant for the authorized site with an expected revision. A conditional transaction writes an inactive tombstone and append-only audit event. Inactive grants fail authorization; stale writes fail rather than silently restoring access. Live Forge KVS and resolver verification remain pending.

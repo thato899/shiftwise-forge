@@ -2,7 +2,10 @@
 
 Phase: domain and server-boundary implementation. Forge app registration/site installation remains blocked; work continues on synthetic, independently testable domain and authorization slices.
 
-## Latest increment — ticket #2 HR grant provisioning
+## Latest increment — ticket #2 audited grant revocation
+HR can revoke an active non-HR grant at its authorized site after supplying the current revision. The repository writes an inactive tombstone and a revision-keyed audit event in one conditional transaction, so stale competing revocations fail. Inactive records remain readable to the server for auditing but are denied by the authorization policy. Synthetic tests cover revocation, stale repeat, cross-site scope and blocked HR self-revocation. CI verification is pending for this increment; protected Forge resolver wiring and live Jira verification remain open.
+
+## Previous increment — ticket #2 HR grant provisioning
 Added an HR-authorized grant creation service for new employee, shift-manager and auditor accounts. The service derives the actor from Forge context, verifies the target site through the server-side authorizer, checks employee IDs against the authorized tenant/site before linking them, rejects self-grants and HR-admin delegation, and writes each new one-site grant with an append-only audit event in a conditional Custom Entity Store transaction. Synthetic tests cover role boundaries, tenant/site scoping, employee link validation, denial before directory access, and concurrent duplicate grants.
 
 This adds no grant update/revoke path and does not expose a resolver. HR provisioning is not yet connected to UI or src/index.ts; the Jira permission check and KVS transaction still require live verification after app registration. CI run #85 passed documentation, clean installs and lint, then failed typecheck (TS2367: a redundant hr-admin comparison against an already restricted grant role). Follow-up CI run #86 passed docs, clean root/UI installs, lint, typecheck, all 65 tests across 11 suites and UI build. Forge lint failed only because manifest.yml has no registered app ID. The follow-up commit removes that comparison and strengthens runtime consistency checks; Jira-site behavior remains unverified.

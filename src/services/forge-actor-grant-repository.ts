@@ -44,7 +44,7 @@ function parseGrant(value: unknown, identity: ResolverIdentity): ActorGrant | nu
       value.accountId !== identity.accountId || !roles.includes(String(value.role)) ||
       !Array.isArray(value.siteIds) || value.siteIds.length !== 1 ||
       typeof value.siteIds[0] !== 'string' || !value.siteIds[0] || value.siteIds[0] === '*' ||
-      value.active !== true || typeof value.revision !== 'number' ||
+      typeof value.active !== 'boolean' || typeof value.revision !== 'number' ||
       !Number.isInteger(value.revision) || value.revision < 1 ||
       (value.role === 'employee' && (typeof value.employeeId !== 'string' || !value.employeeId.trim())) ||
       (value.role !== 'employee' && value.employeeId !== undefined)) {
@@ -96,6 +96,40 @@ export function createForgeActorGrantRepository(
         if (latest !== undefined) return false;
         const orphanedAudit = await storage.entity(ACCESS_AUDIT_ENTITY).get(auditStorageKey);
         if (orphanedAudit !== undefined) throw new Error('Access audit exists without its grant.');
+        throw error;
+      }
+    },
+
+    async revokeGrantWithAudit({ previous, revoked, auditEvent }) {
+      const identity = { tenantId: previous.tenantId, accountId: previous.accountId };
+      if (previous.role === 'hr-admin' || !previous.active || revoked.active ||
+          revoked.tenantId !== identity.tenantId || revoked.accountId !== identity.accountId ||
+          previous.siteIds.length !== 1 || revoked.siteIds.length !== 1 ||
+          previous.siteIds[0] !== auditEvent.siteId || revoked.siteIds[0] !== auditEvent.siteId ||
+          revoked.role !== previous.role || auditEvent.role !== previous.role ||
+          revoked.revision !== previous.revision + 1 ||
+          auditEvent.grantRevision !== revoked.revision ||
+          auditEvent.tenantId !== identity.tenantId ||
+          auditEvent.targetAccountId !== identity.accountId ||
+          auditEvent.type !== 'actor-grant.revoked') {
+        throw new Error('Revocation scope or revision is inconsistent.');
+      }
+      const key = grantKey(identity);
+      const transaction = storage.transact()
+        .set(key, revoked, {
+          entityName: GRANT_ENTITY,
+          conditions: new Filter<ActorGrant>().and('revision', FilterConditions.equalTo(previous.revision)),
+        })
+        .set(accessAuditKey(identity, revoked.revision), auditEvent, {
+          entityName: ACCESS_AUDIT_ENTITY,
+          conditions: new Filter<GrantAccessAuditEvent>().and('grantRevision', FilterConditions.notExists()),
+        });
+      try {
+        await transaction.execute();
+        return true;
+      } catch (error) {
+        const latest = await this.findByIdentity(identity);
+        if (latest?.revision !== previous.revision) return false;
         throw error;
       }
     },

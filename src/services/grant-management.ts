@@ -8,7 +8,7 @@ import type { ResolverAuthorizationRequest } from './authorization';
 export type ManagedGrantRole = 'employee' | 'shift-manager' | 'auditor';
 
 export interface GrantAccessAuditEvent {
-  type: 'actor-grant.created';
+  type: 'actor-grant.created' | 'actor-grant.revoked';
   tenantId: string;
   siteId: string;
   targetAccountId: string;
@@ -23,6 +23,12 @@ export interface GrantManagementRepository {
   /** Atomically creates a one-site grant and its append-only audit event. */
   createGrantWithAudit(input: {
     grant: ActorGrant;
+    auditEvent: GrantAccessAuditEvent;
+  }): Promise<boolean>;
+  findByIdentity(identity: { tenantId: string; accountId: string }): Promise<ActorGrant | null>;
+  revokeGrantWithAudit(input: {
+    previous: ActorGrant;
+    revoked: ActorGrant;
     auditEvent: GrantAccessAuditEvent;
   }): Promise<boolean>;
 }
@@ -40,12 +46,18 @@ export type GrantManagementAuthorizer = (
 export type GrantManagementErrorCode =
   | 'invalid-request'
   | 'employee-not-found'
-  | 'grant-already-exists';
+  | 'grant-already-exists'
+  | 'grant-not-found'
+  | 'revision-conflict';
 
 export class GrantManagementError extends Error {
   constructor(readonly code: GrantManagementErrorCode) {
     super(code === 'employee-not-found'
       ? 'The employee was not found at the authorized site.'
+      : code === 'grant-not-found'
+        ? 'The target grant was not found at this site.'
+      : code === 'revision-conflict'
+        ? 'The target grant changed. Reload before revoking.'
       : code === 'grant-already-exists'
         ? 'This Jira account already has a Shiftwise grant.'
         : 'The access grant request is invalid.');
@@ -64,7 +76,7 @@ function nonEmptyString(value: unknown): string | null {
 /**
  * HR can provision a new employee, manager or auditor at one authorized site.
  * The first HR admin is bootstrap-only: this service never accepts 'hr-admin'.
- * Existing grants must be changed through a later audited revocation/reassignment flow.
+ * Revocation preserves a tombstone so an old grant cannot be reused.
  */
 export function createGrantManagementService(
   authorize: GrantManagementAuthorizer,
@@ -73,6 +85,39 @@ export function createGrantManagementService(
   now: () => string = () => new Date().toISOString(),
 ) {
   return {
+    async revoke(context: ForgeInvocationContext, request: unknown): Promise<ActorGrant> {
+      if (!isRecord(request) || !nonEmptyString(request.siteId) ||
+          !nonEmptyString(request.targetAccountId) ||
+          !Number.isInteger(request.expectedRevision) || (request.expectedRevision as number) < 1) {
+        throw new GrantManagementError('invalid-request');
+      }
+      const actor = await authorize(context, {
+        permission: 'manage-access-grants',
+        target: { kind: 'site', siteId: request.siteId as string },
+      });
+      const accountId = request.targetAccountId as string;
+      if (accountId === actor.accountId) throw new GrantManagementError('invalid-request');
+      const previous = await repository.findByIdentity({ tenantId: actor.tenantId, accountId });
+      if (!previous || previous.siteIds.length !== 1 || previous.siteIds[0] !== actor.siteId ||
+          previous.role === 'hr-admin') throw new GrantManagementError('grant-not-found');
+      if (previous.revision !== request.expectedRevision || !previous.active) {
+        throw new GrantManagementError('revision-conflict');
+      }
+      const occurredAt = now();
+      if (!Number.isFinite(Date.parse(occurredAt))) throw new GrantManagementError('invalid-request');
+      const revoked: ActorGrant = { ...previous, active: false, revision: previous.revision + 1 };
+      const auditEvent: GrantAccessAuditEvent = {
+        type: 'actor-grant.revoked', tenantId: actor.tenantId, siteId: actor.siteId,
+        targetAccountId: accountId, role: previous.role as ManagedGrantRole,
+        actorAccountId: actor.accountId, actorGrantRevision: actor.grantRevision,
+        grantRevision: revoked.revision, occurredAt,
+      };
+      if (!await repository.revokeGrantWithAudit({ previous, revoked, auditEvent })) {
+        throw new GrantManagementError('revision-conflict');
+      }
+      return revoked;
+    },
+
     async create(context: ForgeInvocationContext, request: unknown): Promise<ActorGrant> {
       if (!isRecord(request)) throw new GrantManagementError('invalid-request');
       const siteId = nonEmptyString(request.siteId);

@@ -34,13 +34,14 @@ function makeStorage() {
         },
         async execute() {
           for (const write of writes) {
-            const filter = write.conditions as { filters?: () => Array<{ property: string; condition: string }> } | undefined;
+            const filter = write.conditions as { filters?: () => Array<{ property: string; condition: string; values: unknown[] }> } | undefined;
             for (const condition of filter?.filters?.() ?? []) {
               const existing = records.get(`${write.entityName}:${write.key}`);
               const actual = typeof existing === 'object' && existing !== null
                 ? (existing as Record<string, unknown>)[condition.property]
                 : undefined;
               if (condition.condition === 'NOT_EXISTS' && actual !== undefined) throw new Error('condition failed');
+              if (condition.condition === 'EQUAL_TO' && actual !== condition.values[0]) throw new Error('condition failed');
             }
           }
           for (const write of writes) records.set(`${write.entityName}:${write.key}`, write.value);
@@ -139,6 +140,45 @@ describe('HR site-scoped grant management', () => {
     )).rejects.toMatchObject({ code: 'permission-denied' });
     expect(employees.existsWithinSite).not.toHaveBeenCalled();
     expect(fake.records.size).toBe(0);
+  });
+
+  it('revokes a site grant with a tombstone and an audit event; rejects stale repeat', async () => {
+    const { service, repository, fake } = setup();
+    await service.create(context, { siteId: 'plant-a', targetAccountId: 'synthetic-manager', role: 'shift-manager' });
+    const revoked = await service.revoke(context, {
+      siteId: 'plant-a', targetAccountId: 'synthetic-manager', expectedRevision: 1,
+    });
+    expect(revoked).toMatchObject({ active: false, revision: 2 });
+    await expect(repository.findByIdentity({
+      tenantId: 'synthetic-tenant-a', accountId: 'synthetic-manager',
+    })).resolves.toMatchObject({ active: false, revision: 2 });
+    expect([...fake.records.keys()].filter(key => key.startsWith('shiftwise-access-audit:'))).toHaveLength(2);
+    await expect(service.revoke(context, {
+      siteId: 'plant-a', targetAccountId: 'synthetic-manager', expectedRevision: 1,
+    })).rejects.toMatchObject({ code: 'revision-conflict' });
+  });
+
+  it('cannot revoke a grant in another site or the bootstrap HR grant', async () => {
+    const { service, repository, fake } = setup();
+    await repository.createGrantWithAudit({
+      grant: {
+        tenantId: 'synthetic-tenant-a', accountId: 'synthetic-other',
+        role: 'auditor', siteIds: ['plant-b'], active: true, revision: 1,
+      },
+      auditEvent: {
+        type: 'actor-grant.created', tenantId: 'synthetic-tenant-a', siteId: 'plant-b',
+        targetAccountId: 'synthetic-other', role: 'auditor', actorAccountId: 'synthetic-hr-account',
+        actorGrantRevision: 1, grantRevision: 1, occurredAt: '2026-12-01T00:00:00.000Z',
+      },
+    });
+    await expect(service.revoke(context, {
+      siteId: 'plant-a', targetAccountId: 'synthetic-other', expectedRevision: 1,
+    })).rejects.toMatchObject({ code: 'grant-not-found' });
+    await expect(service.revoke(context, {
+      siteId: 'plant-a', targetAccountId: 'synthetic-hr-account', expectedRevision: 1,
+    })).rejects.toMatchObject({ code: 'invalid-request' });
+    expect(fake.records.size).toBe(2);
+    expect(repository).toBeDefined();
   });
 
   it('allows only one concurrent grant and audit commit for a target account', async () => {
