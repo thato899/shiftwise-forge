@@ -2,7 +2,10 @@
 
 Phase: domain and server-boundary implementation. Forge app registration/site installation remains blocked; work continues on synthetic, independently testable domain and authorization slices.
 
-## Latest increment — ticket #2 protected HR policy update
+## Latest increment — ticket #2 first-site bootstrap
+Added bootstrapFirstSite resolver and a Forge KVS site registry. The resolver derives tenant/account from Forge context and requires the invoking Jira user's ADMINISTER permission. One conditional transaction creates the first site, a self-only HR grant and immutable tenant bootstrap marker; competing requests cannot create a second initial site. The authorizer now checks sites against the tenant-scoped registry, allowing an HR-reviewed policy to be saved at revision 1 after bootstrap. Synthetic tests cover successful site/grant authorization, denied or spoofed requests, cross-tenant lookup and competing bootstrap writes. CI is pending. A registered app and Jira test site remain necessary to verify the Jira permission and Forge transaction live.
+
+## Previous increment — ticket #2 protected HR policy update
 The Forge resolver now exposes saveStaffingPolicy for an existing active, configured site. A narrow payload handler accepts only a site selector, expected revision and untrusted policy bundle; the service derives actor/tenant from Forge context, requires the HR grant, validates the full HR-reviewed policy, and conditionally stores policy plus audit. Synthetic boundary tests cover spoofed identity fields and malformed revisions; existing service tests cover unauthorized roles, cross-site policies and stale edits. Initial site creation, HR bootstrap wiring, UI and live Jira verification remain open. CI run #93 passed docs, clean root/UI installs, lint, typecheck, all 73 tests across 13 suites and UI build. Forge lint failed only because manifest.yml lacks a registered app ID. The save resolver has not been exercised on a Jira site.
 
 ## Previous increment — ticket #2 protected policy read

@@ -74,6 +74,14 @@ app:
             type: string
           occurredAt:
             type: string
+      - name: shiftwise-site
+        attributes:
+          tenantId:
+            type: string
+          siteId:
+            type: string
+          active:
+            type: boolean
       - name: shiftwise-access-audit
         attributes:
           tenantId:

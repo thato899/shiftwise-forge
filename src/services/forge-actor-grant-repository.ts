@@ -5,6 +5,8 @@ import type { GrantAccessAuditEvent, GrantManagementRepository } from './grant-m
 import { InitialHrGrantRepository } from './hr-bootstrap';
 import { ActorGrantRepository, ResolverIdentity } from './authorization';
 import type { ForgePolicyStorage } from './forge-policy-repository';
+import type { FirstSiteRepository } from './first-site-bootstrap';
+import { siteKey, type SiteRecord } from './forge-site-scope';
 
 const GRANT_ENTITY = 'shiftwise-grant';
 const BOOTSTRAP_ENTITY = 'shiftwise-bootstrap';
@@ -56,7 +58,7 @@ function parseGrant(value: unknown, identity: ResolverIdentity): ActorGrant | nu
 /** Conditional, tenant-scoped persistence for the initial HR administrator. */
 export function createForgeActorGrantRepository(
   storage: ForgePolicyStorage = kvs as unknown as ForgePolicyStorage,
-): ActorGrantRepository & InitialHrGrantRepository & GrantManagementRepository {
+): ActorGrantRepository & InitialHrGrantRepository & GrantManagementRepository & FirstSiteRepository {
   return {
     async findByIdentity(identity) {
       const value = await storage.entity(GRANT_ENTITY).get(grantKey(identity));
@@ -130,6 +132,36 @@ export function createForgeActorGrantRepository(
       } catch (error) {
         const latest = await this.findByIdentity(identity);
         if (latest?.revision !== previous.revision) return false;
+        throw error;
+      }
+    },
+
+    async bootstrapFirstSite(input) {
+      const identity = { tenantId: input.tenantId, accountId: input.accountId };
+      const grant: ActorGrant = {
+        ...identity, role: 'hr-admin', siteIds: [input.siteId], active: true, revision: 1,
+      };
+      const marker: BootstrapMarker = input;
+      const site: SiteRecord = { tenantId: input.tenantId, siteId: input.siteId, active: true };
+      const transaction = storage.transact()
+        .set(grantKey(identity), grant, {
+          entityName: GRANT_ENTITY,
+          conditions: new Filter<ActorGrant>().and('revision', FilterConditions.notExists()),
+        })
+        .set(bootstrapKey(input.tenantId), marker, {
+          entityName: BOOTSTRAP_ENTITY,
+          conditions: new Filter<BootstrapMarker>().and('tenantId', FilterConditions.notExists()),
+        })
+        .set(siteKey(input.tenantId, input.siteId), site, {
+          entityName: 'shiftwise-site',
+          conditions: new Filter<SiteRecord>().and('tenantId', FilterConditions.notExists()),
+        });
+      try {
+        await transaction.execute();
+        return true;
+      } catch (error) {
+        const latest = await storage.entity(BOOTSTRAP_ENTITY).get(bootstrapKey(input.tenantId));
+        if (latest !== undefined) return false;
         throw error;
       }
     },

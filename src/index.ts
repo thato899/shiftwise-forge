@@ -3,7 +3,9 @@ import { evaluateCoverage } from './domain/coverage';
 import { engineMaintenanceFixture } from './domain/coverage.fixtures';
 import { createForgeActorGrantRepository } from './services/forge-actor-grant-repository';
 import { createForgePolicyConfigurationRepository } from './services/forge-policy-repository';
-import { createPolicySiteScopeRepository } from './services/forge-policy-scope';
+import { createForgeSiteScopeRepository } from './services/forge-site-scope';
+import { createFirstSiteBootstrapService } from './services/first-site-bootstrap';
+import { jiraAdministerVerifier } from './services/jira-admin-verifier';
 import { createResolverAuthorizer } from './services/authorization';
 import { createPolicyConfigurationService } from './services/policy-configuration';
 import { createMyAccessService } from './services/my-access';
@@ -12,11 +14,13 @@ import { createPolicyResolverHandlers } from './services/policy-resolver-handler
 const resolver = new Resolver();
 const grants = createForgeActorGrantRepository();
 const policies = createForgePolicyConfigurationRepository();
-const authorize = createResolverAuthorizer(grants, createPolicySiteScopeRepository(policies));
+const authorize = createResolverAuthorizer(grants, createForgeSiteScopeRepository());
 const loadOwnAccess = createMyAccessService(grants);
 const policyService = createPolicyConfigurationService(authorize, policies);
 const policyHandlers = createPolicyResolverHandlers(policyService);
+const firstSite = createFirstSiteBootstrapService(jiraAdministerVerifier, grants);
 
+resolver.define('bootstrapFirstSite', async ({ context, payload }) => firstSite.bootstrap(context, payload));
 resolver.define('getMyAccess', async ({ context }) => loadOwnAccess(context));
 resolver.define('loadStaffingPolicy', async ({ context, payload }) => policyHandlers.load(context, payload));
 resolver.define('saveStaffingPolicy', async ({ context, payload }) => policyHandlers.save(context, payload));

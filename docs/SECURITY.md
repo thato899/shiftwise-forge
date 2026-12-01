@@ -34,3 +34,6 @@ An HR admin can create a new, one-site employee, shift-manager or auditor grant.
 
 ## Grant revocation
 HR may revoke only a non-HR grant for the authorized site with an expected revision. A conditional transaction writes an inactive tombstone and append-only audit event. Inactive grants fail authorization; stale writes fail rather than silently restoring access. Live Forge KVS and resolver verification remain pending.
+
+## First-site bootstrap
+Only the invoking Jira account with global ADMINISTER may create the first site. The requested site ID is a selector validated at the resolver service; tenant/account/role cannot come from payload. Site, HR grant and one-time marker are conditionally stored together. Live Jira permission and KVS transaction tests remain necessary after app registration.
