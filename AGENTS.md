@@ -1,6 +1,6 @@
 # Agent mandate
 
-You are building Shiftwise for Codegeist 2026. Read README.md, planning.md, STATUS.md, docs/PRODUCT.md, docs/ARCHITECTURE.md, docs/SUBMISSION.md and the linked issue before changing code. The owner is Thato Maluleka. Preserve the user's intent: HR and shift managers set staffing minima, critical posts, skills, qualification validity and pay/grade constraints; employees can cover eligible posts; leave decisions depend on actual feasible coverage; uncovered shifts trigger controlled overtime offers to qualified staff, including the prior shift where rest rules allow.
+You are building Shiftwise for Codegeist 2026. Read README.md, planning.md, STATUS.md, docs/HANDOFF.md, docs/PRODUCT.md, docs/ARCHITECTURE.md, docs/SUBMISSION.md and the linked issue before changing code. The owner is Thato Maluleka. Preserve the user's intent: HR and shift managers set staffing minima, critical posts, skills, qualification validity and pay/grade constraints; employees can cover eligible posts; leave decisions depend on actual feasible coverage; uncovered shifts trigger controlled overtime offers to qualified staff, including the prior shift where rest rules allow.
 
 ## Non-negotiable behavior
 - Never approve leave solely because aggregate headcount meets a threshold. Find an actual assignment satisfying simultaneous post minima, skills, availability, rest, maximum hours, approval and site constraints.
