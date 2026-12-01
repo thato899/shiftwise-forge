@@ -54,6 +54,10 @@ describe('protected policy read and own access boundary', () => {
       .rejects.toMatchObject({ code: 'target-not-authorized' });
     await expect(setup(hr, null).service.load({ cloudId: 'tenant-a', accountId: 'hr-a' }, 'plant-a'))
       .rejects.toMatchObject({ code: 'target-not-authorized' });
+    const invalid = setup();
+    (invalid.policies.load as jest.Mock).mockResolvedValue({ tenantId: 'tenant-a', siteId: 'plant-a' });
+    await expect(invalid.service.load({ cloudId: 'tenant-a', accountId: 'hr-a' }, 'plant-a'))
+      .rejects.toMatchObject({ code: 'target-not-authorized' });
   });
 
   it('fails closed for record selectors and returns only the caller own access', async () => {
