@@ -18,7 +18,7 @@ Never use live employee data. Derive authorization only from Forge resolver cont
 - HR-only policy save/load service and Forge KVS policy+audit conditional transaction.
 - Jira ADMINISTER verifier and one-time, self-only first HR grant bootstrap.
 - HR grant creation for employee, manager and auditor accounts, one authorized site per grant; employee association is checked within tenant/site; grant and access audit event are transactional.
-- Synthetic tests and documentation are maintained with each slice. CI run #85 passed docs, dependency installs and lint, but exposed a TS2367 typecheck error; a follow-up commit corrects this and requires CI verification.
+- Synthetic tests and documentation are maintained with each slice. CI run #85 passed docs, dependency installs and lint, but exposed a TS2367 typecheck error; follow-up CI run #86 passed docs, clean installs, lint, typecheck, 65 tests and UI build. Forge lint still requires app registration.
 
 ## Checks and release blockers
 Run with Node 22/npm 10:
