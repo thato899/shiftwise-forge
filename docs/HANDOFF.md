@@ -25,6 +25,8 @@ CI run #88 passed docs, clean installs, lint, typecheck, all 67 tests and UI bui
 
 CI run #91 passed docs, clean installs, lint, typecheck, all 70 tests and UI build for the protected read slice. Forge lint remains blocked by app registration.
 
+CI run #93 passed docs, clean installs, lint, typecheck, all 73 tests and UI build for the protected policy update. Forge lint remains blocked by app registration.
+
 ## Checks and release blockers
 Run with Node 22/npm 10:
 
