@@ -28,6 +28,7 @@ export type StaffingPermission =
   | 'confirm-overtime-assignment'
   | 'manage-staffing-policy'
   | 'manage-employee-profile'
+  | 'manage-access-grants'
   | 'read-redacted-audit-history';
 
 export interface AuthorizationRequest {
@@ -83,6 +84,7 @@ const PERMISSIONS_BY_ROLE: Record<EmployeeRole, readonly StaffingPermission[]> =
     'read-site-roster',
     'manage-staffing-policy',
     'manage-employee-profile',
+    'manage-access-grants',
     'read-redacted-audit-history',
   ],
   auditor: ['read-redacted-audit-history'],

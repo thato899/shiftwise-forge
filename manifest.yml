@@ -74,3 +74,23 @@ app:
             type: string
           occurredAt:
             type: string
+      - name: shiftwise-access-audit
+        attributes:
+          tenantId:
+            type: string
+          siteId:
+            type: string
+          targetAccountId:
+            type: string
+          role:
+            type: string
+          actorAccountId:
+            type: string
+          actorGrantRevision:
+            type: integer
+          grantRevision:
+            type: integer
+          occurredAt:
+            type: string
+          type:
+            type: string

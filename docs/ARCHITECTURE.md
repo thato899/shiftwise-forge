@@ -27,3 +27,6 @@ Resolver services derive the actor from Forge's trusted `context.accountId` and 
 
 ## CI
 Install exact dependencies from both root and UI package lockfiles; run lint, typecheck, unit tests for matching/authorization/concurrency, UI build and Forge lint. CI never deploys to production or exposes Forge credentials to untrusted PRs. Deployment remains a documented manual action.
+
+
+src/services/grant-management.ts provides an HR-only one-site grant creation flow for new employees, managers and auditors. The authorizer validates Forge-context actor, tenant, capability and site before directory reads. Employee linkage requires a site-scoped existence check. createForgeActorGrantRepository conditionally writes the grant and an append-only access audit event together; an existing account grant is a conflict. HR-admin delegation, revocation/reassignment, resolver integration and live storage verification remain open.

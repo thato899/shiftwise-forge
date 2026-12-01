@@ -19,3 +19,7 @@ The initial domain types live in src/domain/models.ts. HR policy and the first a
 
 ## Current limits
 The HR policy service defines the authorized load/save boundary and the Forge Custom Entity Store adapter persists versioned site policy with audit events in conditional transactions. There is still no HR configuration screen, manager/employee grant-administration flow or resolver wiring. The initial grant bootstrap is only a tested service/storage boundary, not deployed access control; the Jira permission request has not been verified on a registered site. These definitions and validation helpers do not constitute production authorization or legal compliance. Implementation proceeds through issues #1 and #2.
+
+
+## Grant provisioning
+New employee, shift-manager and auditor grants carry exactly one authorized site; employee grants also carry the HR-selected employeeId after a server-side tenant/site existence check. Grant creation is append-only and atomically audited. The bootstrap HR admin cannot delegate another HR-admin. Reassignment/revocation and protected resolver integration are not implemented.

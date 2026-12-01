@@ -58,3 +58,12 @@ Date: 25 November 2026. Skills and current credentials establish competency; HR-
 - Grant only the same account that Forge supplies in invocation context; do not accept an account ID or role from the request payload. Resolve the requested site within the Forge tenant.
 - Atomically create the site-scoped grant and an immutable per-tenant first-bootstrap marker with conditional writes. This provides a one-time initial trust anchor; later manager/employee grant management requires a separate HR-authorized audited flow.
 - Keep resolver wiring and live Jira verification as explicit release gates. Jira global administration is an app bootstrap authority, not a claim that the user is HR by employment status.
+
+
+## 2026-12-01 — Restrict HR grant provisioning to new site-scoped accounts
+
+- Only an authorized HR admin may provision a new employee, shift-manager or auditor grant for a site in their own server-verified scope.
+- Keep a grant bound to one site in this increment; do not let a payload grant additional site IDs or create another HR admin.
+- Validate employee links against a tenant/site-scoped directory before storing the account-to-employee association.
+- Commit a grant and append-only access audit event in one conditional transaction. Existing grants are conflicts; transfer, update and revocation require separate audited workflows.
+- Keep the service unwired until protected Forge resolver integration is complete and live tested.

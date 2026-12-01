@@ -1,12 +1,14 @@
 import { createHash } from 'node:crypto';
 import { Filter, FilterConditions, kvs } from '@forge/kvs';
 import { ActorGrant } from '../domain/authorization';
+import type { GrantAccessAuditEvent, GrantManagementRepository } from './grant-management';
 import { InitialHrGrantRepository } from './hr-bootstrap';
 import { ActorGrantRepository, ResolverIdentity } from './authorization';
 import type { ForgePolicyStorage } from './forge-policy-repository';
 
 const GRANT_ENTITY = 'shiftwise-grant';
 const BOOTSTRAP_ENTITY = 'shiftwise-bootstrap';
+const ACCESS_AUDIT_ENTITY = 'shiftwise-access-audit';
 
 interface BootstrapMarker {
   tenantId: string;
@@ -31,13 +33,21 @@ function bootstrapKey(tenantId: string): string {
   return `first-hr-admin:${digest(tenantId)}`;
 }
 
+function accessAuditKey(identity: ResolverIdentity, revision: number): string {
+  return `access-grant-audit:${digest(`${identity.tenantId}\\u0000${identity.accountId}`)}:${revision}`;
+}
+
 function parseGrant(value: unknown, identity: ResolverIdentity): ActorGrant | null {
   if (value === undefined) return null;
+  const roles = ['employee', 'shift-manager', 'hr-admin', 'auditor'];
   if (!isRecord(value) || value.tenantId !== identity.tenantId ||
-      value.accountId !== identity.accountId || value.role !== 'hr-admin' ||
+      value.accountId !== identity.accountId || !roles.includes(String(value.role)) ||
       !Array.isArray(value.siteIds) || value.siteIds.length !== 1 ||
-      typeof value.siteIds[0] !== 'string' || !value.siteIds[0] ||
-      value.active !== true || value.revision !== 1) {
+      typeof value.siteIds[0] !== 'string' || !value.siteIds[0] || value.siteIds[0] === '*' ||
+      value.active !== true || typeof value.revision !== 'number' ||
+      !Number.isInteger(value.revision) || value.revision < 1 ||
+      (value.role === 'employee' && (typeof value.employeeId !== 'string' || !value.employeeId.trim())) ||
+      (value.role !== 'employee' && value.employeeId !== undefined)) {
     throw new Error('Stored actor grant failed its integrity check.');
   }
   return value as unknown as ActorGrant;
@@ -46,11 +56,45 @@ function parseGrant(value: unknown, identity: ResolverIdentity): ActorGrant | nu
 /** Conditional, tenant-scoped persistence for the initial HR administrator. */
 export function createForgeActorGrantRepository(
   storage: ForgePolicyStorage = kvs as unknown as ForgePolicyStorage,
-): ActorGrantRepository & InitialHrGrantRepository {
+): ActorGrantRepository & InitialHrGrantRepository & GrantManagementRepository {
   return {
     async findByIdentity(identity) {
       const value = await storage.entity(GRANT_ENTITY).get(grantKey(identity));
       return parseGrant(value, identity);
+    },
+
+    async createGrantWithAudit(input) {
+      const { grant, auditEvent } = input;
+      if (grant.tenantId !== auditEvent.tenantId || grant.accountId !== auditEvent.targetAccountId ||
+          grant.role !== auditEvent.role || grant.revision !== 1 || grant.active !== true ||
+          grant.siteIds.length !== 1 || grant.siteIds[0] !== auditEvent.siteId || grant.siteIds[0] === '*' ||
+          grant.role === 'hr-admin' || (grant.role === 'employee' && !grant.employeeId) ||
+          (grant.role !== 'employee' && grant.employeeId !== undefined) ||
+          auditEvent.grantRevision !== grant.revision) {
+        throw new Error('Access grant and audit scope are inconsistent.');
+      }
+      const identity = { tenantId: grant.tenantId, accountId: grant.accountId };
+      const grantStorageKey = grantKey(identity);
+      const auditStorageKey = accessAuditKey(identity, grant.revision);
+      const transaction = storage.transact()
+        .set(grantStorageKey, grant, {
+          entityName: GRANT_ENTITY,
+          conditions: new Filter<ActorGrant>().and('revision', FilterConditions.notExists()),
+        })
+        .set(auditStorageKey, auditEvent, {
+          entityName: ACCESS_AUDIT_ENTITY,
+          conditions: new Filter<GrantAccessAuditEvent>().and('grantRevision', FilterConditions.notExists()),
+        });
+      try {
+        await transaction.execute();
+        return true;
+      } catch (error) {
+        const latest = await storage.entity(GRANT_ENTITY).get(grantStorageKey);
+        if (latest !== undefined) return false;
+        const orphanedAudit = await storage.entity(ACCESS_AUDIT_ENTITY).get(auditStorageKey);
+        if (orphanedAudit !== undefined) throw new Error('Access audit exists without its grant.');
+        throw error;
+      }
     },
 
     async bootstrapFirstHrAdmin(input) {

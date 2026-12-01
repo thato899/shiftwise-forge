@@ -8,7 +8,7 @@ Use Node.js 22 and npm 10 (the versions used by CI). From the repository root, r
 
 ## Forge storage scope
 
-`manifest.yml` declares `storage:app` and `read:permission:jira`, plus four Custom Entity Store entities: `shiftwise-policy`, `shiftwise-audit`, `shiftwise-grant` and `shiftwise-bootstrap`. The KVS adapters conditionally save policy with its audit event and the initial HR grant with its one-time bootstrap marker. Jira's current-user permission endpoint gates first-admin bootstrap. These APIs and transactions have synthetic tests but have not been exercised on a registered Jira site; the Forge app ID and clean-site install remain blocked.
+`manifest.yml` declares `storage:app` and `read:permission:jira`, plus five Custom Entity Store entities: `shiftwise-policy`, `shiftwise-audit`, `shiftwise-grant`, `shiftwise-bootstrap` and `shiftwise-access-audit`. The KVS adapters conditionally save policy with its audit event, the initial HR grant with its one-time bootstrap marker, and site-scoped manager/employee/auditor grants with access audit events. Jira's current-user permission endpoint gates first-admin bootstrap. These APIs and transactions have synthetic tests but have not been exercised on a registered Jira site; the Forge app ID and clean-site install remain blocked.
 
 ## Forge registration and validation
 

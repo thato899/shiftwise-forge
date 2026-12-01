@@ -30,3 +30,5 @@ Maintain issues as the prioritized backlog with user story, context, dependencie
 
 ## Risk register
 Forge app registration and Jira site access; safe HR-grant bootstrap; deadline; bounded matching complexity; policy variations; sensitive employee data; concurrent leave/overtime changes. Mitigate with early install validation, deterministic matching with explicit limits, HR-reviewed policy, tenant/site checks and transactional revision guards. Forge registration remains an external prerequisite; no app ID is fabricated.
+
+- HR grant provisioning now authorizes manage-access-grants from Forge context, allows only new employee/manager/auditor grants for one authorized site, validates employee links through a tenant/site-scoped reader, and conditionally commits each grant with its append-only audit event. It cannot delegate hr-admin; grant revocation/reassignment, resolver wiring, and live Jira validation remain open.
