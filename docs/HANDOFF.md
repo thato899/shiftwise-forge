@@ -15,9 +15,10 @@ Never use live employee data. Derive authorization only from Forge resolver cont
 ## Implemented on PR #14
 - Role/site authorization policy and tenant-constrained resolver-authorizer service.
 - Runtime employee and HR policy validation; salary fields are rejected.
-- HR-only policy save/load service and Forge KVS policy+audit conditional transaction.
+- HR-only policy save/load service and Forge KVS policy+audit conditional transaction; existing policy load is now exposed through a protected Forge resolver.
 - Jira ADMINISTER verifier and one-time, self-only first HR grant bootstrap.
 - HR grant creation and revision-checked revocation for employee, manager and auditor accounts, one authorized site per grant; employee association is checked within tenant/site; each change commits with its audit event transactionally. Inactive tombstones deny access.
+- getMyAccess returns only the invoking account's access summary. The policy-backed site scope reader rejects missing/cross-tenant policy and all record selectors.
 - Synthetic tests and documentation are maintained with each slice. CI run #85 passed docs, dependency installs and lint, but exposed a TS2367 typecheck error; follow-up CI run #86 passed docs, clean installs, lint, typecheck, 65 tests and UI build. Forge lint still requires app registration.
 
 CI run #88 passed docs, clean installs, lint, typecheck, all 67 tests and UI build for audited revocation. Forge lint still requires a registered app ID.
