@@ -2,7 +2,10 @@
 
 Phase: domain and server-boundary implementation. Forge app registration/site installation remains blocked; work continues on synthetic, independently testable domain and authorization slices.
 
-## Latest increment — ticket #2 protected policy read
+## Latest increment — ticket #2 protected HR policy update
+The Forge resolver now exposes saveStaffingPolicy for an existing active, configured site. A narrow payload handler accepts only a site selector, expected revision and untrusted policy bundle; the service derives actor/tenant from Forge context, requires the HR grant, validates the full HR-reviewed policy, and conditionally stores policy plus audit. Synthetic boundary tests cover spoofed identity fields and malformed revisions; existing service tests cover unauthorized roles, cross-site policies and stale edits. Initial site creation, HR bootstrap wiring, UI and live Jira verification remain open. CI for this increment is pending.
+
+## Previous increment — ticket #2 protected policy read
 The Forge resolver now exposes getMyAccess (caller-only role/site/revision summary) and loadStaffingPolicy (HR-only read of an existing HR-reviewed site policy). Both derive identity from Forge context. A policy-backed site scope reader verifies an existing active site inside the Forge tenant; record selectors fail closed until a record directory exists. Synthetic tests exercise HR access, manager denial, cross-tenant and missing-policy denial, and missing Forge identity. This does not expose policy save or HR bootstrap; a site registration path, protected mutation resolvers and live Jira verification remain open. CI run #90 passed docs, clean dependency installs and lint, then failed TypeScript because the new scope reader treated a repository's unknown result as a typed policy. The follow-up validates the complete policy before using it. CI run #91 passed docs, clean installs, lint, typecheck, all 70 tests across 12 suites and UI build. Forge lint failed only because the manifest lacks a registered app ID. Live Jira verification remains pending.
 
 ## Previous increment — ticket #2 audited grant revocation

@@ -7,6 +7,7 @@ import { createPolicySiteScopeRepository } from './services/forge-policy-scope';
 import { createResolverAuthorizer } from './services/authorization';
 import { createPolicyConfigurationService } from './services/policy-configuration';
 import { createMyAccessService } from './services/my-access';
+import { createPolicyResolverHandlers } from './services/policy-resolver-handlers';
 
 const resolver = new Resolver();
 const grants = createForgeActorGrantRepository();
@@ -14,12 +15,11 @@ const policies = createForgePolicyConfigurationRepository();
 const authorize = createResolverAuthorizer(grants, createPolicySiteScopeRepository(policies));
 const loadOwnAccess = createMyAccessService(grants);
 const policyService = createPolicyConfigurationService(authorize, policies);
+const policyHandlers = createPolicyResolverHandlers(policyService);
 
 resolver.define('getMyAccess', async ({ context }) => loadOwnAccess(context));
-resolver.define('loadStaffingPolicy', async ({ context, payload }) => {
-  const siteId = typeof payload?.siteId === 'string' ? payload.siteId : '';
-  return policyService.load(context, siteId);
-});
+resolver.define('loadStaffingPolicy', async ({ context, payload }) => policyHandlers.load(context, payload));
+resolver.define('saveStaffingPolicy', async ({ context, payload }) => policyHandlers.save(context, payload));
 
 resolver.define('getDashboard', async () => {
   const evaluation = evaluateCoverage(engineMaintenanceFixture);
