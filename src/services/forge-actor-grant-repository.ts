@@ -34,7 +34,7 @@ function bootstrapKey(tenantId: string): string {
 }
 
 function accessAuditKey(identity: ResolverIdentity, revision: number): string {
-  return `access-grant-audit:${digest(`${identity.tenantId}\\u0000${identity.accountId}`)}:${revision}`;
+  return `access-grant-audit:${digest(`${identity.tenantId}\u0000${identity.accountId}`)}:${revision}`;
 }
 
 function parseGrant(value: unknown, identity: ResolverIdentity): ActorGrant | null {
@@ -67,8 +67,11 @@ export function createForgeActorGrantRepository(
       const { grant, auditEvent } = input;
       if (grant.tenantId !== auditEvent.tenantId || grant.accountId !== auditEvent.targetAccountId ||
           grant.role !== auditEvent.role || grant.revision !== 1 || grant.active !== true ||
-          grant.siteIds.length !== 1 || grant.siteIds[0] !== auditEvent.siteId || grant.siteIds[0] === '*' ||
-          grant.role === 'hr-admin' || (grant.role === 'employee' && !grant.employeeId) ||
+          !grant.tenantId || !grant.accountId || !auditEvent.actorAccountId ||
+          !Number.isInteger(auditEvent.actorGrantRevision) || auditEvent.actorGrantRevision < 1 ||
+          (!Array.isArray(grant.siteIds) || grant.siteIds.length !== 1 ||
+          grant.siteIds[0] !== auditEvent.siteId || !grant.siteIds[0] || grant.siteIds[0] === '*') ||
+          !(['employee', 'shift-manager', 'auditor'] as readonly string[]).includes(grant.role) || (grant.role === 'employee' && !grant.employeeId) ||
           (grant.role !== 'employee' && grant.employeeId !== undefined) ||
           auditEvent.grantRevision !== grant.revision) {
         throw new Error('Access grant and audit scope are inconsistent.');
